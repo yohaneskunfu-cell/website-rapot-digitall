@@ -10,7 +10,8 @@
     "seed:academic": "node prisma/seedAcademic.js",
     "populate": "node prisma/populateTeachers.js",
     "seed:students": "node prisma/populateStudents.js",
-    "prisma:studio": "prisma studio"
+    "prisma:studio": "prisma studio",
+    "postinstall": "prisma generate"
   },
   "dependencies": {
     "@prisma/client": "^6.8.2",

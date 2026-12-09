@@ -18,5 +18,11 @@ app.use((err, _req, res, _next) => {
   console.error(err);
   res.status(500).json({ message: 'Terjadi kesalahan pada server.' });
 });
-const port = Number(process.env.PORT || 4000);
-app.listen(port, () => console.log(`Rapot Digital API berjalan di http://localhost:${port}`));
+export default app;
+
+// Saat dijalankan sebagai server biasa (lokal). Di Vercel, app di-export dan
+// dijalankan sebagai satu Vercel Function.
+if (!process.env.VERCEL) {
+  const port = Number(process.env.PORT || 4000);
+  app.listen(port, () => console.log(`Rapot Digital API berjalan di http://localhost:${port}`));
+}
