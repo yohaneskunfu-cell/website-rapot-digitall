@@ -1,0 +1,213 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String    @id @default(cuid())
+  name      String
+  username  String    @unique
+  email     String?   @unique
+  password  String
+  role      String    @default("TEACHER")
+  isActive  Boolean   @default(true)
+  subject   String?   @default("Guru")
+  school    String?   @default("SMK Bagimu Negeriku")
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  classes   Class[]
+  waliClasses Class[] @relation("WaliKelas")
+  taughtClasses TeacherClass[]
+  students  Student[]
+  subjects  Subject[]
+  messageLogs MessageLog[]
+}
+
+model Class {
+  id        String    @id @default(cuid())
+  name      String
+  semester  String    @default("Genap 2026/2027")
+  teacherId String
+  teacher   User      @relation(fields: [teacherId], references: [id], onDelete: Cascade)
+  waliId    String?
+  wali      User?     @relation("WaliKelas", fields: [waliId], references: [id], onDelete: SetNull)
+  students  Student[]
+  teachers  TeacherClass[]
+  subjects  Subject[]
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  @@unique([name, teacherId])
+}
+
+model Student {
+  id          String    @id @default(cuid())
+  classId     String
+  class       Class     @relation(fields: [classId], references: [id], onDelete: Cascade)
+  teacherId   String
+  teacher     User      @relation(fields: [teacherId], references: [id], onDelete: Cascade)
+  name        String
+  age         Int
+  region      String
+  hobby       String
+  status      String    @default("Aktif")
+  parentName  String?
+  parentPhone String?
+  grade       Grade?
+  subjectGrades SubjectGrade[]
+  behaviorGrade BehaviorGrade?
+  attendances Attendance[]
+  extracurriculars StudentExtracurricular[]
+  promotionRecords PromotionRecord[]
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@index([teacherId, classId])
+}
+
+model Grade {
+  id         String   @id @default(cuid())
+  studentId  String   @unique
+  student    Student  @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  tugas      Decimal  @db.Decimal(5, 2)
+  uts        Decimal  @db.Decimal(5, 2)
+  remedi     Decimal  @db.Decimal(5, 2)
+  average    Decimal  @db.Decimal(5, 2)
+  isFinished Boolean  @default(false)
+  updatedAt  DateTime @updatedAt
+}
+
+model TeacherClass {
+  teacherId String
+  classId   String
+  teacher   User  @relation(fields: [teacherId], references: [id], onDelete: Cascade)
+  class     Class @relation(fields: [classId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@id([teacherId, classId])
+}
+
+model BehaviorGrade {
+  id        String   @id @default(cuid())
+  studentId String   @unique
+  student   Student  @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  sikap     String?
+  karakter  String?
+  kelakuan  String?
+  p5        String?
+  kedisiplinan String?
+  catatan   String?  @db.Text
+  updatedAt DateTime @updatedAt
+}
+
+model MessageLog {
+  id          String   @id @default(cuid())
+  teacherId   String
+  teacher     User     @relation(fields: [teacherId], references: [id], onDelete: Cascade)
+  studentId   String?
+  studentName String
+  phone       String
+  message     String   @db.Text
+  status      String   @default("PREPARED")
+  createdAt   DateTime @default(now())
+
+  @@index([teacherId, createdAt])
+}
+
+model Subject {
+  id            String   @id @default(cuid())
+  name          String
+  type          String   @default("UMUM")
+  kkm           Int      @default(75)
+  kktp          Int      @default(75)
+  weightTugas   Int      @default(20)
+  weightUts     Int      @default(30)
+  weightUas     Int      @default(50)
+  weightPraktik Int      @default(0)
+  classId       String
+  class         Class    @relation(fields: [classId], references: [id], onDelete: Cascade)
+  teacherId     String
+  teacher       User     @relation(fields: [teacherId], references: [id], onDelete: Cascade)
+  grades        SubjectGrade[]
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@unique([name, classId, teacherId])
+  @@index([classId])
+}
+
+model SubjectGrade {
+  id           String   @id @default(cuid())
+  studentId    String
+  student      Student  @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  subjectId    String
+  subject      Subject  @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+  tugas        Decimal  @db.Decimal(5, 2)
+  uts          Decimal  @db.Decimal(5, 2)
+  uas          Decimal  @db.Decimal(5, 2)
+  praktik      Decimal? @db.Decimal(5, 2)
+  remedial     Decimal? @db.Decimal(5, 2)
+  average      Decimal  @db.Decimal(5, 2)
+  finalScore   Decimal  @db.Decimal(5, 2)
+  isFinished   Boolean  @default(false)
+  remedialNote String?  @db.Text
+  updatedAt    DateTime @updatedAt
+
+  @@unique([studentId, subjectId])
+  @@index([subjectId])
+}
+
+model Attendance {
+  id        String   @id @default(cuid())
+  studentId String
+  student   Student  @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  date      DateTime @db.Date
+  status    String
+  note      String?  @db.Text
+  createdAt DateTime @default(now())
+
+  @@unique([studentId, date])
+}
+
+model Extracurricular {
+  id     String                    @id @default(cuid())
+  name   String                    @unique
+  category String                  @default("EKSTRAKURIKULER")
+  grades StudentExtracurricular[]
+}
+
+model StudentExtracurricular {
+  id                String          @id @default(cuid())
+  studentId         String
+  student           Student         @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  extracurricularId String
+  extracurricular   Extracurricular @relation(fields: [extracurricularId], references: [id], onDelete: Cascade)
+  predicate         String
+  note              String?         @db.Text
+  updatedAt         DateTime        @updatedAt
+
+  @@unique([studentId, extracurricularId])
+}
+
+model PromotionRecord {
+  id                String   @id @default(cuid())
+  studentId         String
+  student           Student  @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  semester          String
+  unfinishedCount   Int      @default(0)
+  alpaCount         Int      @default(0)
+  attendancePercent Decimal  @db.Decimal(5, 2)
+  ekskulComplete    Boolean  @default(false)
+  sikapComplete     Boolean  @default(false)
+  recommendation    String
+  plenoNote         String?  @db.Text
+  decidedBy         String?
+  decidedAt         DateTime?
+  updatedAt         DateTime @updatedAt
+
+  @@unique([studentId, semester])
+}
